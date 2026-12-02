@@ -44,6 +44,19 @@ COLUMN_MAPPING = {
         'shipping address state': 'state',
         'shipping address zip': 'zip',
         'total order amount incl. vat (including shipping charges)':'amt'
+    },
+    'bunnings': {
+        'order number': 'id', 'quantity': 'Quantity',
+        'offer sku': 'custom_label', 'shipping method': 'shipping_method',
+        'shipping address first name': 'fname',
+        'shipping address last name': 'lname',
+        'shipping address company': 'company',
+        'shipping address street 1': 'address1',
+        'shipping address street 2': 'address2',
+        'shipping address city': 'city',
+        'shipping address state': 'state',
+        'shipping address zip': 'zip',
+        'total order amount incl. vat (including shipping charges)':'amt'
     }
 }
 
@@ -283,6 +296,22 @@ def process_file(filepath, platform):
         df['shipping_method'] = 'untracked'
         df['custom_label'] = df['custom_label'].str.replace(r'^\[C\]/', '', regex=True)
         df['custom_label'] = df['custom_label'].astype(str).apply(lambda x: addPlatform(x, "C"))
+        df['custom_label'] = df.apply(lambda row: replaceLabel(row['custom_label'], row['shipping_method']), axis=1)
+        df['zip'] = df['zip'].astype(str).str.replace(r'\D', '', regex=True).str.zfill(4).str.slice(0, 4)
+        df['custom_label'] = df.apply(multiplyCustomLabel, axis=1)
+        df['Quantity'] = 1
+
+        '''
+        =============   Bunnings   =============
+        '''
+    elif platform == 'bunnings':
+        df['custom_label'] = df['custom_label'].astype(str).apply(lambda x: cleanCustomLabel(x))
+        df['address'] = df['company'] + ' ' + df['address1'].fillna('') + ' ' + df['address2']
+        df['rname'] = df['fname'] + ' ' + df['lname']
+        df['amt'].fillna(0, inplace=True)
+        df['shipping_method'] = 'tracked' #Bunnings requires tracking by default
+        df['custom_label'] = df['custom_label'].str.replace(r'^\[C\]/', '', regex=True)
+        df['custom_label'] = df['custom_label'].astype(str).apply(lambda x: addPlatform(x, "EG"))
         df['custom_label'] = df.apply(lambda row: replaceLabel(row['custom_label'], row['shipping_method']), axis=1)
         df['zip'] = df['zip'].astype(str).str.replace(r'\D', '', regex=True).str.zfill(4).str.slice(0, 4)
         df['custom_label'] = df.apply(multiplyCustomLabel, axis=1)
