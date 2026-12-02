@@ -5,6 +5,9 @@
 2. `generateLabels.py` will take in up to 4 platforms' csv to sanitize, outputting `standardized_columns.csv`
 3. `merge.py` will take `standardized_columns.csv` and merge all orders with the same ID or same address and receiver into a single label, outputting `merged_labels.csv`
 4. To use this, simply extract the zip anywhere and replace the "_orders.csv" with your own and execute `generateLabels.py` then once it is complete (`standardized_columns.csv` appears), run `merge.py`. 
+5. Later updates added 2 more QOL scripts to deal with tracking automation and parcel label creation.
+6. `createLabels.py` will take `sendle_batch_csv_template.csv` as input and read the API token for Sendle in `secrets.json`, and outputs `YYYYMMDD_basic.pdf` and `YYYYMMDD_sendle.pdf`. Tracking information from sendle will also be output in `tracking_updates.csv`
+7. `dispatch.py` takes in `ebay_orders.csv` `merged_labels.csv` `kogan_orders.csv` `tracking.csv` and outputs `koganDispatch.csv` and `ebayDispatch.csv`
 
 #### `generateLabels.py`
 
@@ -38,6 +41,21 @@ every 3 express = 1 parcel-express
 - skips ? (please fix in listings)
 - hierarchy diagram 
 ![Packages Diagram](images/package-hierarchy.png)
+
+#### `createLabels.py` 
+> this script is only responsible for drawing parcel labels and BUYING parcel labels from sendle (discontinued)
+- this script will read the address and label information from  `sendle_batch_csv_template.csv` and read the API token for Sendle in `secrets.json`
+- the labels will be generated in the specified format (alterable from code) and outputs `YYYYMMDD_basic.pdf` and `YYYYMMDD_sendle.pdf`. 
+- Tracking information from Sendle will also be output in `tracking_updates.csv`
+- The label return address can be toggled with -warehouse args (required)
+- The label price threshold can be adjusted with -threshold (optional). Since Sendle shut down, the default has been set to 999 so no Sendle API requests will be sent.
+
+#### `dispatch.py` 
+> this script reads the downloaded tracking google sheet and combines the raw order files to generate importable dispatch files.
+- Read raw order information from `ebay_orders.csv` and `kogan_orders.csv` 
+- Read combined order details from `merged_labels.csv` 
+- Read tracking info manually entered for dispatch in `tracking.csv` 
+- Combines info from all the above to create importable`koganDispatch.csv` and `ebayDispatch.csv`
 
 ## HOW TO RUN
 1. Download the latest Python (At the time of writing, I used python 3.13) https://www.python.org/downloads/
@@ -103,3 +121,14 @@ Set-ExecutionPolicy RemoteSigned
 
 To use the Sendle/Basic Parcel automation, please get the secrets.json and place it in the project root 
 ![root Diagram](images/secrets.png)
+
+### Easy Run Mode
+To simplify the workflow, the scripts have autorun:
+> For Windows:
+```.\run.ps1```
+> For MacOS:
+```./run.sh```
+
+If Windows blocks it
+>If you get an error saying execution of scripts is disabled on the system, allow local scripts for the current user:
+```Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser```
