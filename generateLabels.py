@@ -309,7 +309,7 @@ def process_file(filepath, platform):
         df['address'] = df['company'] + ' ' + df['address1'].fillna('') + ' ' + df['address2']
         df['rname'] = df['fname'] + ' ' + df['lname']
         df['amt'].fillna(0, inplace=True)
-        df['shipping_method'] = 'tracked' #Bunnings requires tracking by default
+        df['shipping_method'] = 'tracking' #Bunnings requires tracking by default
         df['custom_label'] = df['custom_label'].str.replace(r'^\[C\]/', '', regex=True)
         df['custom_label'] = df['custom_label'].astype(str).apply(lambda x: addPlatform(x, "EG"))
         df['custom_label'] = df.apply(lambda row: replaceLabel(row['custom_label'], row['shipping_method']), axis=1)
