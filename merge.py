@@ -4,10 +4,6 @@ from collections import defaultdict
 
 TRACKING_AMT = 30
 
-## Phone model lookup
-phone_model_df = pd.read_csv("PhoneModelMSDB.csv")
-phone_model_map = dict(zip(phone_model_df['Code'], phone_model_df['Model Info']))
-
 def has_two_hyphens(s):
     return str(s).count('-') >= 2
 
