@@ -256,6 +256,67 @@ def generate_dispatch_file_with_tracking(merged_csv_path, kogan_csv_path, tracki
     final_df.to_csv(dispatch_csv_path, index=False)
     print(f"Dispatch file saved to: {dispatch_csv_path}")
 
+
+# =========================
+# Bunnings dispatch module
+# =========================
+
+def generate_bunnings_dispatch_file(
+    tracking_csv_path='tracking.csv',
+    output_csv_path='bunnings_dispatch.csv'
+):
+    tracking_csv_path = find_file_case_insensitive(tracking_csv_path)
+
+    df = pd.read_csv(
+        tracking_csv_path,
+        dtype=str,
+        keep_default_na=False
+    )
+    df.columns = df.columns.str.strip()
+
+    required_cols = {'ID', 'Tracking Number'}
+    if not required_cols.issubset(df.columns):
+        raise ValueError(
+            f"{tracking_csv_path} must contain columns: {required_cols}"
+        )
+
+    # Split comma-separated IDs into individual rows
+    df['ID'] = df['ID'].str.split(',')
+    df = df.explode('ID', ignore_index=True)
+
+    # Remove surrounding whitespace
+    df['ID'] = df['ID'].str.strip()
+    df['Tracking Number'] = df['Tracking Number'].str.strip()
+
+    # Keep only valid Bunnings order IDs
+    df = df[df['ID'].str.fullmatch(r'W[0-9]{9}-A', na=False)].copy()
+
+    # Build Bunnings dispatch output
+    output_df = pd.DataFrame({
+        'order-id': df['ID'],
+        'carrier-code': '',
+        'carrier-standard-code': '',
+        'carrier-name': 'Australia Post',
+        'carrier-url': '',
+        'tracking-number': df['Tracking Number'],
+        'offer-sku': '',
+        'order-line-id': '',
+        'quantity': ''
+    })
+
+    # Save output CSV
+    output_df.to_csv(
+        output_csv_path,
+        index=False,
+        encoding='utf-8'
+    )
+
+    print(
+        f"Bunnings dispatch file saved to: "
+        f"{output_csv_path} ({len(output_df)} rows)"
+    )
+
+
 if __name__ == '__main__':
     # Kogan dispatch generation
     try:
@@ -295,3 +356,16 @@ if __name__ == '__main__':
             print('Skipping eBay dispatch generation: ebay_orders.csv or tracking.csv not found.')
     except Exception as e:
         print(f'eBay dispatch generation failed: {e}')
+
+    
+    # Bunnings dispatch generation
+    try:
+        if any(f.lower() == 'tracking.csv' for f in os.listdir('.')):
+            generate_bunnings_dispatch_file(
+                tracking_csv_path='tracking.csv',
+                output_csv_path='bunnings_dispatch.csv'
+            )
+        else:
+            print('Skipping Bunnings dispatch generation: tracking.csv not found.')
+    except Exception as e:
+        print(f'Bunnings dispatch generation failed: {e}')
